@@ -1,5 +1,5 @@
 
-"""Split the inverted index into four smaller barrel files."""
+"""Split the inverted index into four balanced barrel files."""
 
 import json
 import os
@@ -9,26 +9,65 @@ def split(inverted_path, output_dir, vocab_size, num_barrels=4):
     if num_barrels != 4:
         raise ValueError("This implementation uses exactly 4 barrels")
 
-    if vocab_size < 0:
-        raise ValueError("Vocabulary size cannot be negative")
+    if vocab_size < num_barrels:
+        raise ValueError("Vocabulary must contain at least 4 words")
 
     os.makedirs(output_dir, exist_ok=True)
 
-    # Calculate the word ID ranges for each barrel.
-    ranges = []
+    # Pass 1: Count postings for every word ID.
+    prefix = [0]
+    total_words = 0
+    total_postings = 0
+    last_word_id = -1
 
-    for i in range(num_barrels):
-        start = (i * vocab_size) // num_barrels
-        end = ((i + 1) * vocab_size) // num_barrels
-        ranges.append((start, end))
+    with open(inverted_path, encoding="utf-8") as source:
+        for line in source:
+            word_text, separator, posting_text = line.rstrip("\n").partition("\t")
 
+            if not separator or not word_text.isdigit():
+                raise ValueError("Invalid inverted index line")
+
+            word_id = int(word_text)
+
+            if word_id <= last_word_id or word_id >= vocab_size:
+                raise ValueError("Invalid word ID order or range")
+
+            posting_count = len(posting_text.split())
+            total_postings += posting_count
+            total_words += 1
+            prefix.append(total_postings)
+            last_word_id = word_id
+
+    if total_words != vocab_size:
+        raise ValueError(
+            f"Expected {vocab_size} word IDs, found {total_words}"
+        )
+
+    # Find boundaries that balance the total posting count.
+    cuts = [0]
+    previous = 0
+
+    for i in range(1, num_barrels):
+        target = total_postings * i / num_barrels
+
+        min_cut = previous + 1
+        max_cut = vocab_size - (num_barrels - i)
+
+        best_cut = min(
+            range(min_cut, max_cut + 1),
+            key=lambda cut: abs(prefix[cut] - target)
+        )
+
+        cuts.append(best_cut)
+        previous = best_cut
+
+    cuts.append(vocab_size)
+
+    # Pass 2: Write complete word posting lists into their barrels.
     paths = [
         os.path.join(output_dir, f"barrel_{i}.txt")
         for i in range(num_barrels)
     ]
-
-    total_words = 0
-    last_word_id = -1
 
     with open(inverted_path, encoding="utf-8") as source:
         with open(paths[0], "w", encoding="utf-8") as f0, \
@@ -37,53 +76,38 @@ def split(inverted_path, output_dir, vocab_size, num_barrels=4):
              open(paths[3], "w", encoding="utf-8") as f3:
 
             outputs = [f0, f1, f2, f3]
+            barrel_number = 0
 
-            for line in source:
-                word_text = line.partition("\t")[0]
-
-                if not word_text.isdigit():
-                    raise ValueError("Invalid word ID in inverted index")
-
-                word_id = int(word_text)
-
-                if word_id <= last_word_id:
-                    raise ValueError("Word IDs must be in increasing order")
-
-                if word_id >= vocab_size:
-                    raise ValueError("Word ID is outside the lexicon range")
-
-                barrel_number = next(
-                    i for i, (start, end) in enumerate(ranges)
-                    if start <= word_id < end
-                )
+            for word_index, line in enumerate(source):
+                while (
+                    barrel_number < num_barrels - 1
+                    and word_index >= cuts[barrel_number + 1]
+                ):
+                    barrel_number += 1
 
                 outputs[barrel_number].write(line)
 
-                last_word_id = word_id
-                total_words += 1
-
-    if total_words != vocab_size:
-        raise ValueError(
-            f"Expected {vocab_size} word IDs, found {total_words}"
-        )
-
-    # Save the barrel ranges for future lookup.
+    # Save barrel ranges and posting counts.
     manifest = {
         "num_barrels": num_barrels,
         "vocab_size": vocab_size,
+        "total_postings": total_postings,
         "barrels": [
             {
                 "file": f"barrel_{i}.txt",
-                "start_id": start,
-                "end_id": end - 1
+                "start_id": cuts[i],
+                "end_id": cuts[i + 1] - 1,
+                "posting_count": prefix[cuts[i + 1]] - prefix[cuts[i]]
             }
-            for i, (start, end) in enumerate(ranges)
+            for i in range(num_barrels)
         ]
     }
 
-    manifest_path = os.path.join(output_dir, "manifest.json")
-
-    with open(manifest_path, "w", encoding="utf-8") as f:
+    with open(
+        os.path.join(output_dir, "manifest.json"),
+        "w",
+        encoding="utf-8"
+    ) as f:
         json.dump(manifest, f, indent=4)
 
     return total_words
