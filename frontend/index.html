@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Seek - Advanced Search Engine</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- NAVIGATION BAR -->
+    <header class="navbar">
+
+        <div class="logo">
+            <span class="logo-icon">S</span>
+            <span>Seek</span>
+        </div>
+
+        <nav class="nav-links">
+            <a href="#" class="active">Home</a>
+            <a href="#about">About</a>
+        </nav>
+
+    </header>
+
+
+    <!-- MAIN HERO SECTION -->
+    <main class="hero">
+
+        <div class="hero-content">
+
+            <div class="badge">
+                <span class="status-dot"></span>
+                INTELLIGENT SEARCH EXPERIENCE
+            </div>
+
+            <h1>
+                Discover More.<br>
+                <span>Search Smarter.</span>
+            </h1>
+
+            <p class="hero-description">
+                Explore thousands of DIY and home improvement discussions
+                with the power of intelligent search technology.
+            </p>
+
+
+            <!-- SEARCH BAR -->
+            <div class="search-container">
+
+                <span class="search-icon">⌕</span>
+
+                <input
+                    type="text"
+                    id="searchInput"
+                    placeholder="What are you looking for?"
+                    autocomplete="off"
+                >
+
+                <button id="searchButton">
+                    Search <span>→</span>
+                </button>
+
+            </div>
+
+
+            <!-- SEARCH MODES -->
+            <div class="search-modes">
+
+                <span class="mode-label">Search mode:</span>
+
+                <label>
+                    <input
+                        type="radio"
+                        name="searchMode"
+                        value="keyword"
+                        checked
+                    >
+                    Keyword
+                </label>
+
+                <label>
+                    <input
+                        type="radio"
+                        name="searchMode"
+                        value="semantic"
+                    >
+                    Semantic
+                </label>
+
+            </div>
+
+
+            <!-- SUGGESTED SEARCHES -->
+            <div class="suggestions">
+
+                <span>Popular searches:</span>
+
+                <button class="suggestion">Home repair</button>
+                <button class="suggestion">Woodworking</button>
+                <button class="suggestion">Plumbing</button>
+
+            </div>
+
+        </div>
+
+
+        <!-- DECORATIVE BACKGROUND -->
+        <div class="hero-decoration decoration-one"></div>
+        <div class="hero-decoration decoration-two"></div>
+
+    </main>
+
+
+    <!-- ABOUT SECTION -->
+    <section class="about" id="about">
+
+        <div class="section-heading">
+            <span>BUILT FOR DISCOVERY</span>
+            <h2>Search beyond keywords.</h2>
+            <p>
+                A search engine designed to help you discover relevant
+                knowledge from a large collection of discussions.
+            </p>
+        </div>
+
+
+        <div class="features">
+
+            <div class="feature-card">
+                <div class="feature-icon">⌕</div>
+                <h3>Smart Search</h3>
+                <p>Find relevant discussions using keyword-based search.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">✧</div>
+                <h3>Semantic Search</h3>
+                <p>Discover results based on meaning and context.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">↗</div>
+                <h3>Relevant Results</h3>
+                <p>Explore results ranked by their relevance to your query.</p>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- FOOTER -->
+    <footer>
+
+        <div class="footer-logo">Seek.</div>
+
+        <p>Advanced Search Engine | CS-250 Project</p>
+
+        <p class="copyright">
+            © 2026 Seek. All rights reserved.
+        </p>
+
+    </footer>
+
+
+    <script src="script.js"></script>
+
+</body>
+</html>
