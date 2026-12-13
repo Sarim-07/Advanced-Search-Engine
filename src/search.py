@@ -18,31 +18,58 @@ class BarrelSearch:
         with open(manifest_path, encoding="utf-8") as f:
             self.manifest = json.load(f)
 
-    def get_postings(self, word_id):
-        """Find a word ID in its barrel and return all its postings."""
+        self.offsets = self._load_offsets()
 
-        if word_id < 0 or word_id >= self.manifest["vocab_size"]:
-            return []
+    #added this to reduce the whole barrel search time by using the offsets to seek directly to the word's line in the barrel file,its only built once at startup and then used for all queries
+    def _load_offsets(self):
+    #Map each word ID to (barrel path, byte offset of its line).
+
+        offsets = {}
 
         for barrel in self.manifest["barrels"]:
-            if barrel["start_id"] <= word_id <= barrel["end_id"]:
-                path = os.path.join(self.barrel_dir, barrel["file"])
-                break
-        else:
+            path = os.path.join(self.barrel_dir, barrel["file"])
+            position = 0
+
+            with open(path, "rb") as f:
+                for line in f:
+                    word_text, separator, _ = line.partition(b"\t")
+
+                    if separator:
+                        offsets[int(word_text)] = (path, position)
+
+                    position += len(line)
+
+        return offsets
+
+
+    def get_postings(self, word_id):
+        #Return all postings for a word ID (reads one line of one barrel).
+
+        location = self.offsets.get(word_id)
+
+        if location is None:
             return []
 
-        with open(path, encoding="utf-8") as f:
-            for line in f:
-                word_text, _, posting_text = line.rstrip("\n").partition("\t")
-                current_id = int(word_text)
+        path, position = location
 
-                if current_id == word_id:
-                    return posting_text.split()
+        with open(path, "rb") as f:
+            f.seek(position)
+            line = f.readline().decode("utf-8")
 
-                if current_id > word_id:
-                    break
+        return line.partition("\t")[2].split()
 
-        return []
+    def _postings_by_doc(self, word):
+        """Return {doc_id: posting} for one already-tokenized word."""
+
+        word_id = self.lexicon.get(word)
+
+        if word_id is None:
+            return {}
+
+        return {
+            int(posting.partition(":")[0]): posting
+            for posting in self.get_postings(word_id)
+        }
 
     def search_word(self, word):
         """Convert a word into its ID and retrieve its postings."""
@@ -108,5 +135,16 @@ class BarrelSearch:
                 word: postings_by_word[word][doc_id]
                 for word in words
             }
+
+        return results
+    #added this method to search for documents containing any of the words in the query,might use later for hybrid search or for OR queries
+    def search_or(self, query):
+        """Return {doc_id: {word: posting}} for docs containing ANY word."""
+
+        results = {}
+
+        for word in dict.fromkeys(tokenize(query)):
+            for doc_id, posting in self._postings_by_doc(word).items():
+                results.setdefault(doc_id, {})[word] = posting
 
         return results
