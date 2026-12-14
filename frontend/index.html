@@ -1,175 +1,238 @@
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Seek - Advanced Search Engine</title>
+    <title>CRAFTSCOPE — The DIY Knowledge Workshop</title>
 
     <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
 </head>
 
 <body>
 
-    <!-- NAVIGATION BAR -->
+<div class="site-shell">
+
+    <!-- NAVIGATION -->
     <header class="navbar">
+        <a href="#" class="brand">
+            <span class="brand-symbol">C</span>
+            <span>CRAFT<span class="brand-gold">SCOPE</span></span>
+        </a>
 
-        <div class="logo">
-            <span class="logo-icon">S</span>
-            <span>Seek</span>
-        </div>
-
-        <nav class="nav-links">
-            <a href="#" class="active">Home</a>
+        <nav>
+            <a href="#" class="nav-active">Discover</a>
+            <a href="#features">Explore</a>
             <a href="#about">About</a>
         </nav>
 
+        <div class="nav-right">
+            <span class="status-dot"></span>
+            <span>THE WORKSHOP IS OPEN</span>
+        </div>
     </header>
 
+    <!-- HERO -->
+    <section class="hero">
 
-    <!-- MAIN HERO SECTION -->
-    <main class="hero">
+        <div class="workshop-background">
+            <div class="wall-grid"></div>
+            <div class="ambient-light"></div>
+            <div class="workshop-shelf shelf-one"></div>
+            <div class="workshop-shelf shelf-two"></div>
+            <div class="workbench"></div>
+        </div>
 
+        <!-- Decorative floating tools -->
+        <div class="tool tool-hammer">
+            <svg viewBox="0 0 180 240" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="hammerMetal" x1="0" y1="0" x2="1" y2="1">
+                        <stop stop-color="#f0e9db"/>
+                        <stop offset=".45" stop-color="#85817b"/>
+                        <stop offset="1" stop-color="#373533"/>
+                    </linearGradient>
+                    <linearGradient id="hammerWood" x1="0" y1="0" x2="1" y2="0">
+                        <stop stop-color="#a95b24"/>
+                        <stop offset=".5" stop-color="#f0a44d"/>
+                        <stop offset="1" stop-color="#70401f"/>
+                    </linearGradient>
+                </defs>
+                <rect x="78" y="76" width="25" height="147" rx="9"
+                      fill="url(#hammerWood)" transform="rotate(-13 90 145)"/>
+                <path d="M26 38 L38 15 Q42 8 52 10 L150 34 Q159 37 155 47
+                         L148 67 Q145 75 135 72 L39 53 Q23 50 26 38Z"
+                      fill="url(#hammerMetal)"/>
+                <path d="M31 33 L17 43 Q10 48 15 57 L24 72 Q29 80 37 74
+                         L52 59Z" fill="#b7b1a7"/>
+                <path d="M55 24 L135 43" stroke="#fff" stroke-width="3" opacity=".4"/>
+            </svg>
+        </div>
+
+        <div class="tool tool-wrench">
+            <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="wrenchMetal" x1="0" y1="0" x2="1" y2="1">
+                        <stop stop-color="#eee8dc"/>
+                        <stop offset=".5" stop-color="#88847d"/>
+                        <stop offset="1" stop-color="#393735"/>
+                    </linearGradient>
+                </defs>
+                <path d="M132 14 Q163 4 184 27 L151 58 L164 75 L196 44
+                         Q203 85 169 105 Q145 119 122 102 L45 183
+                         Q29 198 14 182 Q0 167 16 151 L95 74
+                         Q78 43 96 23 Q109 10 132 14Z"
+                      fill="url(#wrenchMetal)" stroke="#37332d" stroke-width="5"/>
+                <circle cx="31" cy="166" r="9" fill="#292725"/>
+                <path d="M108 28 Q124 17 141 26" stroke="#fff" stroke-width="4" opacity=".4"/>
+            </svg>
+        </div>
+
+        <div class="tool tool-screwdriver">
+            <svg viewBox="0 0 100 240" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="driverHandle" x1="0" y1="0" x2="1" y2="0">
+                        <stop stop-color="#a83b20"/>
+                        <stop offset=".5" stop-color="#f18b42"/>
+                        <stop offset="1" stop-color="#792515"/>
+                    </linearGradient>
+                </defs>
+                <path d="M36 18 Q50 5 64 18 L68 76 Q68 90 58 98
+                         L58 188 L43 188 L43 98 Q32 90 32 76Z"
+                      fill="url(#driverHandle)"/>
+                <rect x="46" y="92" width="9" height="112" fill="#b8b6b1"/>
+                <path d="M46 204 L55 204 L50 226Z" fill="#ddd8ce"/>
+                <path d="M38 35 L62 35 M37 45 L63 45"
+                      stroke="#ffd3a1" stroke-width="3" opacity=".5"/>
+            </svg>
+        </div>
+
+        <div class="tool tool-tape">
+            <div class="tape-body">
+                <div class="tape-center"></div>
+                <div class="tape-rim"></div>
+            </div>
+            <div class="tape-strip"></div>
+        </div>
+
+        <!-- HERO CONTENT -->
         <div class="hero-content">
 
-            <div class="badge">
-                <span class="status-dot"></span>
-                INTELLIGENT SEARCH EXPERIENCE
+            <div class="hero-label">
+                <span></span>
+                YOUR KNOWLEDGE. YOUR WORKSHOP.
             </div>
 
             <h1>
-                Discover More.<br>
-                <span>Search Smarter.</span>
+                Search.<br>
+                <span>Learn.</span>
+                <span class="heading-outline">Build.</span>
             </h1>
 
             <p class="hero-description">
-                Explore thousands of DIY and home improvement discussions
-                with the power of intelligent search technology.
+                From a stubborn leaking tap to your next big project.
+                Find the knowledge, techniques and solutions to get it done.
             </p>
 
+            <!-- SEARCH -->
+            <form class="search-container" id="searchForm">
 
-            <!-- SEARCH BAR -->
-            <div class="search-container">
-
-                <span class="search-icon">⌕</span>
+                <span class="search-symbol">⌕</span>
 
                 <input
-                    type="text"
+                    type="search"
                     id="searchInput"
-                    placeholder="What are you looking for?"
+                    placeholder="What are you working on today?"
                     autocomplete="off"
+                    required
                 >
 
-                <button id="searchButton">
-                    Search <span>→</span>
+                <select id="searchMode" aria-label="Search mode">
+                    <option value="keyword">Keyword</option>
+                    <option value="semantic">Semantic</option>
+                </select>
+
+                <button type="submit" class="search-button">
+                    SEARCH <span>↗</span>
                 </button>
 
+            </form>
+
+            <div class="popular-searches">
+                <span class="popular-heading">TRY THESE</span>
+                <button type="button" class="suggestion" data-query="Woodworking tips">Woodworking</button>
+                <button type="button" class="suggestion" data-query="Fix a leaking faucet">Plumbing</button>
+                <button type="button" class="suggestion" data-query="Home renovation">Renovation</button>
+                <button type="button" class="suggestion" data-query="Power tool recommendations">Power tools</button>
             </div>
 
-
-            <!-- SEARCH MODES -->
-            <div class="search-modes">
-
-                <span class="mode-label">Search mode:</span>
-
-                <label>
-                    <input
-                        type="radio"
-                        name="searchMode"
-                        value="keyword"
-                        checked
-                    >
-                    Keyword
-                </label>
-
-                <label>
-                    <input
-                        type="radio"
-                        name="searchMode"
-                        value="semantic"
-                    >
-                    Semantic
-                </label>
-
-            </div>
-
-
-            <!-- SUGGESTED SEARCHES -->
-            <div class="suggestions">
-
-                <span>Popular searches:</span>
-
-                <button class="suggestion">Home repair</button>
-                <button class="suggestion">Woodworking</button>
-                <button class="suggestion">Plumbing</button>
-
-            </div>
+            <div class="search-message" id="searchMessage" role="status"></div>
 
         </div>
 
+        <div class="hero-bottom">
+            <span>EST. FOR THE CURIOUS</span>
+            <span>01 — DISCOVER YOUR NEXT PROJECT</span>
+        </div>
 
-        <!-- DECORATIVE BACKGROUND -->
-        <div class="hero-decoration decoration-one"></div>
-        <div class="hero-decoration decoration-two"></div>
+    </section>
 
-    </main>
-
-
-    <!-- ABOUT SECTION -->
-    <section class="about" id="about">
+    <!-- FEATURES -->
+    <section class="features" id="features">
 
         <div class="section-heading">
-            <span>BUILT FOR DISCOVERY</span>
-            <h2>Search beyond keywords.</h2>
-            <p>
-                A search engine designed to help you discover relevant
-                knowledge from a large collection of discussions.
-            </p>
+            <div>
+                <span class="section-kicker">BUILT FOR THE HANDS-ON</span>
+                <h2>Knowledge that gets things <span>done.</span></h2>
+            </div>
+            <p>Good projects start with good information.</p>
         </div>
 
+        <div class="feature-grid">
 
-        <div class="features">
-
-            <div class="feature-card">
+            <article class="feature-card">
+                <span class="card-number">01</span>
                 <div class="feature-icon">⌕</div>
-                <h3>Smart Search</h3>
-                <p>Find relevant discussions using keyword-based search.</p>
-            </div>
+                <h3>Powerful Search</h3>
+                <p>Find useful discussions and answers from a large DIY knowledge collection.</p>
+                <span class="card-arrow">↗</span>
+            </article>
 
-            <div class="feature-card">
-                <div class="feature-icon">✧</div>
-                <h3>Semantic Search</h3>
-                <p>Discover results based on meaning and context.</p>
-            </div>
+            <article class="feature-card">
+                <span class="card-number">02</span>
+                <div class="feature-icon">◈</div>
+                <h3>Smart Discovery</h3>
+                <p>Explore information using keyword and semantic search approaches.</p>
+                <span class="card-arrow">↗</span>
+            </article>
 
-            <div class="feature-card">
-                <div class="feature-icon">↗</div>
-                <h3>Relevant Results</h3>
-                <p>Explore results ranked by their relevance to your query.</p>
-            </div>
+            <article class="feature-card">
+                <span class="card-number">03</span>
+                <div class="feature-icon">⚒</div>
+                <h3>Build Better</h3>
+                <p>Learn new techniques, solve problems and approach projects with confidence.</p>
+                <span class="card-arrow">↗</span>
+            </article>
 
         </div>
 
     </section>
 
-
     <!-- FOOTER -->
-    <footer>
+    <footer id="about">
+        <a href="#" class="brand footer-brand">
+            <span class="brand-symbol">C</span>
+            <span>CRAFT<span class="brand-gold">SCOPE</span></span>
+        </a>
 
-        <div class="footer-logo">Seek.</div>
+        <p>The DIY Knowledge Workshop.</p>
 
-        <p>Advanced Search Engine | CS-250 Project</p>
-
-        <p class="copyright">
-            © 2026 Seek. All rights reserved.
-        </p>
-
+        <span>CS-250 · ADVANCED SEARCH ENGINE · 2026</span>
     </footer>
 
-
-    <script src="script.js"></script>
+</div>
 
 </body>
 </html>
