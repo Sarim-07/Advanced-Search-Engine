@@ -1,53 +1,58 @@
 
-// =================================
-// SEEK SEARCH ENGINE - FRONTEND
-// =================================
+// ========================================
+// CRAFTSCOPE — FRONTEND INTERACTIONS
+// ========================================
 
-// Get search elements
-const searchInput = document.querySelector("#searchInput");
-const searchButton = document.querySelector("#searchButton");
-const suggestions = document.querySelectorAll(".suggestion");
+const searchForm = document.getElementById("searchForm");
+const searchInput = document.getElementById("searchInput");
+const searchMode = document.getElementById("searchMode");
+const searchMessage = document.getElementById("searchMessage");
 
-// Handle search
+function showMessage(message) {
+    searchMessage.textContent = message;
+    searchMessage.classList.add("show");
+}
+
 function performSearch(query) {
-    query = query.trim();
+    const cleanQuery = query.trim();
 
-    if (query === "") {
-        alert("Please enter something to search!");
+    if (!cleanQuery) {
+        showMessage("Please enter something to search.");
         return;
     }
 
-    const selectedMode = document.querySelector(
-        'input[name="searchMode"]:checked'
+    const mode = searchMode.value;
+
+    showMessage(
+        `Searching "${cleanQuery}" using ${mode} mode. Backend connection is pending.`
     );
 
-    const mode = selectedMode ? selectedMode.value : "keyword";
-
-    alert(
-        `Searching for: ${query}\nSearch Mode: ${mode}\n\nBackend integration will be added soon!`
-    );
+    console.log("CRAFTSCOPE SEARCH");
+    console.log("Query:", cleanQuery);
+    console.log("Mode:", mode);
 }
 
-// Search button click
-if (searchButton) {
-    searchButton.addEventListener("click", () => {
-        performSearch(searchInput.value);
-    });
-}
+searchForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    performSearch(searchInput.value);
+});
 
-// Search when Enter is pressed
-if (searchInput) {
-    searchInput.addEventListener("keydown", (event) => {
-        if (event.key === "Enter") {
-            performSearch(searchInput.value);
-        }
-    });
-}
+// Popular search suggestions
 
-// Popular search buttons
-suggestions.forEach((button) => {
-    button.addEventListener("click", () => {
-        searchInput.value = button.textContent.trim();
-        performSearch(searchInput.value);
+document.querySelectorAll(".suggestion").forEach(function (button) {
+    button.addEventListener("click", function () {
+        const query = button.dataset.query;
+
+        searchInput.value = query;
+        searchInput.focus();
+
+        performSearch(query);
     });
 });
+
+// Hide the previous message when typing
+
+searchInput.addEventListener("input", function () {
+    searchMessage.classList.remove("show");
+});
+
