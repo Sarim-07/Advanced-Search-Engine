@@ -89,10 +89,9 @@ class BarrelSearch:
     def search_query(self, query):
         """Retrieve postings for every word in a query."""
 
-        words = tokenize(query)
         results = {}
 
-        for word in words:
+        for word in tokenize(query):
             word_id = self.lexicon.get(word)
 
             if word_id is None:
@@ -110,33 +109,40 @@ class BarrelSearch:
         if not words:
             return {}
 
-        postings_by_word = {}
+        word_ids = [self.lexicon.get(word) for word in words]
 
-        for word in words:
-            postings = self.search_word(word)
+        # One unknown word means no document can contain all of them
+        if any(word_id is None for word_id in word_ids):
+            return {}
 
-            if not postings:
+        # Start with the rarest word to keep the candidate set small
+        ordered = sorted(zip(words, word_ids),key=lambda pair: self.lexicon.df[pair[1]])
+        results = None
+
+        #loop through all the words in the query
+        for word, _ in ordered:
+            postings = self._postings_by_doc(word)
+
+            #first time through the loop, results is None, so we just take the postings for the first word(rarest one)
+            if results is None:
+                results = {
+                    doc_id: {word: posting}
+                    for doc_id, posting in postings.items()
+                }
+            #for subsequent words, we filter the results to only include documents that also contain the current word
+            else:
+                results = {
+                    doc_id: {**matched, word: postings[doc_id]}
+                    for doc_id, matched in results.items()
+                    if doc_id in postings
+                }
+            #exit early if there are no documents that contain all the words seen so far
+            if not results:
                 return {}
 
-            postings_by_word[word] = {
-                int(posting.split(":", 1)[0]): posting
-                for posting in postings
-            }
-
-        common_ids = set(postings_by_word[words[0]])
-
-        for word in words[1:]:
-            common_ids.intersection_update(postings_by_word[word])
-
-        results = {}
-
-        for doc_id in sorted(common_ids):
-            results[doc_id] = {
-                word: postings_by_word[word][doc_id]
-                for word in words
-            }
-
         return results
+
+
     #added this method to search for documents containing any of the words in the query,might use later for hybrid search or for OR queries
     def search_or(self, query):
         """Return {doc_id: {word: posting}} for docs containing ANY word."""
