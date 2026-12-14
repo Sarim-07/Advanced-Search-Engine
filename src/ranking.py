@@ -1,12 +1,13 @@
 
 """Rank search results using BM25F, word positions, and question metadata."""
-
+import heapq    #will be used for enabling O(N log K) top-k selection instead of sorting all matches
 import json
 import math
 
 from .search import BarrelSearch
 from .tokenizer import tokenize
 
+FIELDS = ("title", "tags", "body", "answers")
 
 class RankingSearch:
 
@@ -15,7 +16,7 @@ class RankingSearch:
         lexicon_path,
         barrel_dir,
         forward_index_path,
-        metadata_path,
+        doc_info_path, #metadata file path
         k1=1.2,
         b=0.75,
         title_weight=3.0,
@@ -24,13 +25,14 @@ class RankingSearch:
         answer_weight=0.5,
         position_weight=0.15,
         metadata_weight=0.15,
-        coverage_weight=0.15
+        #removed coverage_weight,as default query is based on AND matching
     ):
         self.searcher = BarrelSearch(lexicon_path, barrel_dir)
         self.lexicon = self.searcher.lexicon
+        self.num_docs = self.lexicon.num_docs #will be used for calculating IDF in BM25F
 
         self.k1 = k1
-        self.b = b
+        #removed b, as we are using field specific b values for BM25F
 
         self.field_weights = {
             "title": title_weight,
@@ -39,7 +41,8 @@ class RankingSearch:
             "answers": answer_weight
         }
 
-        # Different fields have different length characteristics.
+        #length normalisation parameter for each field, used in BM25F
+        #short fields need less length normalisation, so we use a lower b value for them
         self.field_b = {
             "title": 0.3,
             "tags": 0.2,
@@ -49,60 +52,27 @@ class RankingSearch:
 
         self.position_weight = position_weight
         self.metadata_weight = metadata_weight
-        self.coverage_weight = coverage_weight
 
-        self.field_lengths = {}
-        self.doc_lengths = self.load_document_lengths(
-            forward_index_path
-        )
+        # Load document lengths and field lengths used for BM25F calculations
+        self.field_lengths = self.load_field_lengths(forward_index_path)    # Load field lengths for each document
+        self.avg_field_lengths = self.average_field_lengths()   # Calculate average field lengths
 
-        self.metadata = self.load_metadata(metadata_path)
-
-        self.num_docs = self.lexicon.num_docs
-
-        total_length = sum(self.doc_lengths.values())
-
-        if self.doc_lengths:
-            self.avg_doc_length = total_length / len(self.doc_lengths)
-        else:
-            self.avg_doc_length = 0
-
-        self.avg_field_lengths = {}
-
-        for field in self.field_weights:
-            total = sum(
-                lengths[field]
-                for lengths in self.field_lengths.values()
-            )
-
-            if self.field_lengths:
-                self.avg_field_lengths[field] = (
-                    total / len(self.field_lengths)
-                )
-            else:
-                self.avg_field_lengths[field] = 0
-
-        self.metadata_max = {
-            "score": 0,
-            "views": 0,
-            "answer_count": 0
+        self.metadata = self.load_metadata(doc_info_path)
+        #removed previous logic as it was unused with BM25F
+        #Largest log value of each metadata field, used for scaling.
+        self.metadata_max = {field: max((math.log1p(max(0, info[field]))for info in self.metadata.values()),default=0.0)
+            for field in ("score", "views", "answer_count")
         }
 
-        for info in self.metadata.values():
-            for field in self.metadata_max:
-                value = max(0, info.get(field, 0))
+    #helper function to calculate average field lengths
+    def load_field_lengths(self, path):
+        #gives dictionary mapping each document ID to a 4-item tuple of its field lengths
+        """Return {doc_id: (title, tags, body, answers) lengths}."""
 
-                self.metadata_max[field] = max(
-                    self.metadata_max[field],
-                    math.log1p(value)
-                )
-
-    def load_document_lengths(self, path):
-        """Calculate total and individual field lengths."""
-
-        lengths = {}
+        field_lengths = {}
 
         with open(path, encoding="utf-8") as f:
+            #Loops through the file one line at a time  
             for line in f:
                 doc_text, separator, posting_text = (
                     line.rstrip("\n").partition("\t")
@@ -111,127 +81,91 @@ class RankingSearch:
                 if not separator:
                     continue
 
-                doc_id = int(doc_text)
-
-                field_totals = {
-                    "title": 0,
-                    "tags": 0,
-                    "body": 0,
-                    "answers": 0
-                }
+                totals = [0, 0, 0, 0]
 
                 for posting in posting_text.split():
                     parts = posting.split(":")
 
+                    #if the posting does not have enough parts,skip it
                     if len(parts) < 5:
                         continue
 
-                    field_totals["title"] += int(parts[1])
-                    field_totals["tags"] += int(parts[2])
-                    field_totals["body"] += int(parts[3])
-                    field_totals["answers"] += int(parts[4])
+                    #add the field lengths to the totals
+                    for i in range(4):
+                        #loops from 0 to 3 but adds the field lengths from parts[1] to parts[4] to totals[0] to totals[3] as parts[0] is the doc_id itself
+                        totals[i] += int(parts[i + 1])
+                #store the totals as a tuple in the field_lengths dictionary, with the doc_id as the key
+                field_lengths[int(doc_text)] = tuple(totals)
 
-                self.field_lengths[doc_id] = field_totals
+        return field_lengths
 
-                lengths[doc_id] = sum(field_totals.values())
+    #avg field lengths for each field across all documents, used for BM25F calculations
+    def average_field_lengths(self):
+        """Average length of each field over the whole collection."""
 
-        return lengths
+        count = len(self.field_lengths)
 
+        #if there are no documents, return a list of zeros for each field
+        if not count:
+            return [0.0] * len(FIELDS)
+
+        #returns a list of average lengths for each field
+        return [
+            #loop through each field index and calculate the average length for that field across all documents,do that for all fields
+            #then divide by no of docs
+            #linear complexity O(N) 
+            sum(lengths[i] for lengths in self.field_lengths.values()) / count
+            for i in range(len(FIELDS))
+        ]
+
+    #shrinked the loading logic as the doc_info file is already made .json file in parser,so we can just load it directly into a dictionary
     def load_metadata(self, path):
-        """Load question details using the dataset's doc_id."""
-
-        metadata = {}
+        """Load doc_info.json written by the parser: {doc_id: details}."""
 
         with open(path, encoding="utf-8") as f:
-            for line in f:
-                if not line.strip():
-                    continue
+            doc_info = json.load(f)
 
-                question = json.loads(line)
-                doc_id = int(question["doc_id"])
+        return {int(doc_id): info for doc_id, info in doc_info.items()}
 
-                metadata[doc_id] = {
-                    "se_id": question.get("se_id"),
-                    "title": question.get("title", ""),
-                    "tags": question.get("tags", []),
-                    "score": int(question.get("score", 0) or 0),
-                    "views": int(question.get("views", 0) or 0),
-                    "answer_count": int(
-                        question.get("answer_count", 0) or 0
-                    ),
-                    "date": question.get("date", "")
-                }
+    #created a separate function for calculating IDF(measures rareness of a term) so it tells the search engine which words in the query actually matter.
+    def idf(self, df):
+        """Rarer words get a higher weight."""
+        #used classic BM25 IDF formula
+        return math.log(1 + (self.num_docs - df + 0.5) / (df + 0.5))
 
-        return metadata
+   #removed the previous BM25 implementation as it was unused and redundant
 
-    def bm25_score(self, tf, df, doc_length):
-        """Calculate standard BM25 for one query word."""
-
-        if tf <= 0 or self.num_docs <= 0:
-            return 0.0
-
-        idf = math.log(
-            1 + (self.num_docs - df + 0.5) / (df + 0.5)
-        )
-
-        if self.avg_doc_length > 0:
-            length_ratio = doc_length / self.avg_doc_length
-        else:
-            length_ratio = 0
-
-        denominator = tf + self.k1 * (
-            1 - self.b + self.b * length_ratio
-        )
-
-        return idf * (
-            tf * (self.k1 + 1) / denominator
-        )
-
-    def bm25f_score(self, field_tfs, df, doc_id):
-        """Calculate BM25F using separate field length normalisation."""
-
-        if self.num_docs <= 0:
-            return 0.0
-
-        idf = math.log(
-            1 + (self.num_docs - df + 0.5) / (df + 0.5)
-        )
-
-        lengths = self.field_lengths.get(doc_id, {})
-
+    def bm25f_score(self, field_tfs,idf, doc_id):
+        #calculate BM25F score for a single search term in a document given its field term frequencies, precomputed IDF, and document ID
+        """changed logic: BM25F: combine field frequencies first, then saturate once."""
+        #takes precomputed idf (moved idf calculation outside)
+    
+        #stores the tuple
+        lengths = self.field_lengths.get(doc_id, {0,0,0,0})
         combined_tf = 0.0
-
-        for field, weight in self.field_weights.items():
-
-            tf = field_tfs[field]
+        #loop through each field and its corresponding term frequency from the field_tfs tuple
+        for i, field in enumerate(FIELDS):
+            tf = field_tfs[i]
 
             if tf <= 0:
                 continue
 
-            avg_length = self.avg_field_lengths[field]
-            doc_length = lengths.get(field, 0)
-            field_b = self.field_b[field]
+            average = self.avg_field_lengths[i]
+            ratio = lengths[i] / average if average > 0 else 0.0
+            b = self.field_b[field]
 
-            if avg_length > 0:
-                length_ratio = doc_length / avg_length
-            else:
-                length_ratio = 0
-
-            normalisation = (
-                1 - field_b + field_b * length_ratio
+            #(1 - b + b * ratio) length normalisation factor for the field, where b is the field-specific length normalisation parameter and ratio is the ratio of the document's field length to the average field length
+            #dividing tf penalizes longer fields while boosts shorter ones, multiplying by the field weight gives more importance to certain fields (title or tags) in the final score
+            combined_tf += (
+                self.field_weights[field] * tf / (1 - b + b * ratio)
             )
-
-            combined_tf += weight * tf / normalisation
+            #combined tf gives the sum for all fields
 
         if combined_tf <= 0:
             return 0.0
-
-        denominator = combined_tf + self.k1
-
-        return idf * (
-            combined_tf * (self.k1 + 1) / denominator
-        )
-
+        #saturation
+        return idf * combined_tf * (self.k1 + 1) / (combined_tf + self.k1)
+    
     def metadata_score(self, doc_id):
         """Give a small boost based on question quality and popularity."""
 
