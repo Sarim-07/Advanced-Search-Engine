@@ -8,6 +8,11 @@
     <title>CRAFTSCOPE — The DIY Knowledge Workshop</title>
 
     <link rel="stylesheet" href="style.css">
+
+    <!-- Stage 1: API configuration and service -->
+    <script src="js/config.js" defer></script>
+    <script src="js/mock/mock-data.js" defer></script>
+    <script src="js/api.js" defer></script>
     <script src="script.js" defer></script>
 </head>
 
@@ -146,12 +151,13 @@
                     id="searchInput"
                     placeholder="What are you working on today?"
                     autocomplete="off"
+                    aria-label="Search the knowledge base"
                     required
                 >
 
                 <select id="searchMode" aria-label="Search mode">
                     <option value="keyword">Keyword</option>
-                    <option value="semantic">Semantic</option>
+                    <option value="semantic" disabled>Semantic (soon)</option>
                 </select>
 
                 <button type="submit" class="search-button">
