@@ -34,7 +34,7 @@ class RankingSearch:
         self.k1 = k1
         #removed b, as we are using field specific b values for BM25F
 
-        self.field_weights = {
+        self.field_weights = {``
             "title": title_weight,
             "tags": tag_weight,
             "body": body_weight,
@@ -165,35 +165,25 @@ class RankingSearch:
             return 0.0
         #saturation
         return idf * combined_tf * (self.k1 + 1) / (combined_tf + self.k1)
-    
+    # medadata score function to give a small boost based on question quality(using views and scores from doc_info)
     def metadata_score(self, doc_id):
         """Give a small boost based on question quality and popularity."""
+        # Use the metadata to calculate a score for the document
+        info = self.metadata.get(doc_id)
 
-        info = self.metadata.get(doc_id, {})
-
-        score = max(0, info.get("score", 0))
-        views = max(0, info.get("views", 0))
-        answers = max(0, info.get("answer_count", 0))
-
-        score_norm = self.normalise(
-            score, self.metadata_max["score"]
-        )
-
-        views_norm = self.normalise(
-            views, self.metadata_max["views"]
-        )
-
-        answers_norm = self.normalise(
-            answers, self.metadata_max["answer_count"]
-        )
+        if info is None:
+            return 0.0
 
         combined = (
-            0.50 * score_norm
-            + 0.25 * views_norm
-            + 0.25 * answers_norm
+            0.50 * self.normalise(info["score"], self.metadata_max["score"])
+            + 0.25 * self.normalise(info["views"], self.metadata_max["views"])
+            + 0.25 * self.normalise(
+                info["answer_count"], self.metadata_max["answer_count"]
+            )
         )
-
+        
         return self.metadata_weight * combined
+
 
     @staticmethod
     def normalise(value, maximum):
@@ -204,113 +194,83 @@ class RankingSearch:
 
         return math.log1p(max(0, value)) / maximum
 
-    def search(self, query, limit=10):
-        """Search using OR matching and return ranked documents."""
+    def search(self, query, limit=10, allow_partial=False):
+        """Return ranked documents for a single- or multi-word query.
+
+        By default a document must contain every query word. With
+        allow_partial=True, a query with no full match falls back to
+        documents containing some of the words, labelled "partial".
+        Pass limit=None to get every matching document.
+        """
 
         words = list(dict.fromkeys(tokenize(query)))
 
         if not words:
             return []
+        #uses search obj to get the matching documents for the query
+        matches = self.searcher.search_and(query)
+        match_type = "all"
 
-        query_terms = []
+        if not matches and allow_partial:
+            matches = self.searcher.search_or(query)
+            match_type = "partial"
 
+        if not matches:
+            return []
+
+        idfs = {}
+        #calculate IDF for each query word and store it in a dictionary
+        #rare words get a higher weight, so they contribute more to the final score
         for word in words:
             word_id = self.lexicon.get(word)
 
-            if word_id is None:
-                continue
+            if word_id is not None:
+                #get rarety of the word
+                idfs[word] = self.idf(self.lexicon.df[word_id])
 
-            postings = self.searcher.get_postings(word_id)
+        scored = []
 
-            if postings:
-                query_terms.append((word, word_id, postings))
-
-        if not query_terms:
-            return []
-
-        results = {}
-
-        for word, word_id, postings in query_terms:
-
-            df = self.lexicon.df[word_id]
-
-            for posting in postings:
+        # Calculate the final score for each matching document
+        for doc_id, word_postings in matches.items():
+            bm25f = 0.0
+            positions = 0.0
+            #for each word in the query, get its posting for the current document and calculate its contribution to the BM25F score and position boost
+            for word, posting in word_postings.items():
                 parts = posting.split(":")
-
-                doc_id = int(parts[0])
-
-                field_tfs = {
-                    "title": int(parts[1]),
-                    "tags": int(parts[2]),
-                    "body": int(parts[3]),
-                    "answers": int(parts[4])
-                }
-
+                field_tfs = [int(value) for value in parts[1:5]]
                 first_body_pos = int(parts[5])
 
-                bm25f = self.bm25f_score(
-                    field_tfs,
-                    df,
-                    doc_id
-                )
+                bm25f += self.bm25f_score(field_tfs, idfs[word], doc_id)
+                #words appearing earlier in the body get a higher boost, but only if they appear in the body at all
+                if field_tfs[2] > 0 and first_body_pos >= 0:
+                    positions += 1 / (1 + math.log1p(first_body_pos))
 
-                if doc_id not in results:
-                    results[doc_id] = {
-                        "bm25_score": 0.0,
-                        "positions": [],
-                        "matched_terms": set()
-                    }
-
-                results[doc_id]["bm25_score"] += bm25f
-                results[doc_id]["matched_terms"].add(word)
-
-                if (
-                    field_tfs["body"] > 0
-                    and first_body_pos >= 0
-                ):
-                    position_value = 1 / (
-                        1 + math.log1p(first_body_pos)
-                    )
-
-                    results[doc_id]["positions"].append(
-                        position_value
-                    )
-
-        ranked_results = []
-
-        for doc_id, result in results.items():
-
-            positions = result["positions"]
-
-            if positions:
-                position_boost = (
-                    self.position_weight
-                    * sum(positions)
-                    / len(query_terms)
-                )
-            else:
-                position_boost = 0.0
-
-            matched_count = len(result["matched_terms"])
-
-            coverage_ratio = matched_count / len(query_terms)
-
-            coverage_boost = (
-                self.coverage_weight * coverage_ratio
-            )
-
+            position_boost = self.position_weight * positions / len(words)
             metadata_boost = self.metadata_score(doc_id)
+            final_score = bm25f + position_boost + metadata_boost
 
-            final_score = (
-                result["bm25_score"]
-                + position_boost
-                + coverage_boost
-                + metadata_boost
+            # More matched words first (only differs for partial results),
+            # then higher score, then lower doc_id.
+            #in and_searching len word postings give the same value for all docs, but in or_searching it will be different for each doc, so we use it as the first sorting key to prioritize docs with more matched words 
+            #negative used to sort in descending order
+            sort_key = (-len(word_postings), -final_score, doc_id)
+            
+            scored.append(
+                (sort_key, bm25f, position_boost, metadata_boost)
             )
 
+        if limit is None:
+            scored.sort()
+        else:
+            scored = heapq.nsmallest(max(0, limit), scored)
+
+        results = []
+
+        for sort_key, bm25f, position_boost, metadata_boost in scored:
+            _, negative_score, doc_id = sort_key
             info = self.metadata.get(doc_id, {})
 
-            ranked_results.append({
+            results.append({
                 "doc_id": doc_id,
                 "se_id": info.get("se_id"),
                 "title": info.get("title", ""),
@@ -319,21 +279,13 @@ class RankingSearch:
                 "views": info.get("views", 0),
                 "answer_count": info.get("answer_count", 0),
                 "date": info.get("date", ""),
-                "bm25_score": result["bm25_score"],
+                "snippet": info.get("snippet", ""),
+                "match_type": match_type,
+                "matched_terms": sorted(matches[doc_id]),
+                "bm25_score": bm25f,
                 "position_boost": position_boost,
-                "coverage_boost": coverage_boost,
                 "metadata_boost": metadata_boost,
-                "final_score": final_score
+                "final_score": -negative_score
             })
 
-        ranked_results.sort(
-            key=lambda item: (
-                -item["final_score"],
-                item["doc_id"]
-            )
-        )
-
-        if limit is not None:
-            ranked_results = ranked_results[:max(0, limit)]
-
-        return ranked_results
+        return results
