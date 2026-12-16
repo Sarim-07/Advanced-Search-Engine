@@ -1,18 +1,21 @@
-
 """Retrieve and combine word postings from the barrels."""
 
 import json
 import os
 
+from .delta import DeltaIndex
 from .lexicon import Lexicon
 from .tokenizer import tokenize
 
 
 class BarrelSearch:
-    def __init__(self, lexicon_path, barrel_dir):
+    def __init__(self, lexicon_path, barrel_dir, delta_dir=None):
         self.lexicon = Lexicon.load(lexicon_path)
         self.barrel_dir = barrel_dir
 
+        # Documents added after the build. Loading it also adds the new
+        # words and df counts to the lexicon.
+        self.delta = DeltaIndex(delta_dir, self.lexicon) if delta_dir else None
         manifest_path = os.path.join(barrel_dir, "manifest.json")
 
         with open(manifest_path, encoding="utf-8") as f:
@@ -20,7 +23,7 @@ class BarrelSearch:
 
         self.offsets = self._load_offsets()
 
-    #added this to reduce the whole barrel search time by using the offsets to seek directly to the word's line in the barrel file,its only built once at startup and then used for all queries
+    #Added this to reduce the whole barrel search time by using the offsets to seek directly to the word's line in the barrel file,its only built once at startup and then used for all queries
     def _load_offsets(self):
     #Map each word ID to (barrel path, byte offset of its line).
 
@@ -41,8 +44,7 @@ class BarrelSearch:
 
         return offsets
 
-
-    def get_postings(self, word_id):
+    def _barrel_postings(self, word_id):
         #Return all postings for a word ID (reads one line of one barrel).
 
         location = self.offsets.get(word_id)
@@ -57,6 +59,19 @@ class BarrelSearch:
             line = f.readline().decode("utf-8")
 
         return line.partition("\t")[2].split()
+
+    def get_postings(self, word_id):
+        """Return all postings for a word ID: barrels first, then new documents.
+
+        New documents always have larger doc IDs, so the joined list stays sorted.
+        """
+
+        postings = self._barrel_postings(word_id)
+
+        if self.delta is not None:
+            postings = postings + self.delta.postings_for(word_id)
+
+        return postings
 
     def _postings_by_doc(self, word):
         """Return {doc_id: posting} for one already-tokenized word."""
