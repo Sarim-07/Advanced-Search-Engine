@@ -23,7 +23,7 @@ t("mock paging works", async () => {
   assert.equal(r.results.length, 5); assert.equal(r.total, 14);
 });
 t("empty query rejected", async () => assert.equal(await kind(A.search({ q: "  " })), "empty"));
-t("semantic stays unsupported", async () => assert.equal(await kind(A.search({ q: "x", mode: "semantic" })), "unsupported"));
+t("semantic stays unsupported", async () => (C.FEATURES.semantic = false) || assert.equal(await kind(A.search({ q: "x", mode: "semantic" })), "unsupported"));
 t("mock suggest + details work", async () => {
   assert.ok((await A.suggest("fau")).includes("faucet"));
   const d = await A.getDocument(0);
@@ -51,6 +51,7 @@ t("real mode: error kinds", async () => {
   assert.equal(await kind(A.search({ q: "x" })), "timeout");
 });
 t("real mode: features off means no calls", async () => {
+  C.FEATURES.autocomplete = false; C.FEATURES.documentDetails = false;
   let called = 0; global.fetch = async () => { called++; return json([]); };
   assert.deepEqual(await A.suggest("wat"), []); assert.equal(await kind(A.getDocument(1)), "unsupported"); assert.equal(called, 0);
   C.FEATURES.autocomplete = true; global.fetch = async () => json({ suggestions: ["a", "b", "c", "d", "e", "f"] });

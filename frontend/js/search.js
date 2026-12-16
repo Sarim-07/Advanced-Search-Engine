@@ -113,15 +113,16 @@
 
   function fromUrl(push) {
     const p = new URLSearchParams(location.search);
-    let mode = p.get("mode") === "semantic" ? "semantic" : "keyword";
+    let mode = ["semantic", "hybrid"].includes(p.get("mode")) ? p.get("mode") : "keyword";
     modeNote.textContent = "";
-    if (mode === "semantic" && !api.supports("semantic")) { mode = "keyword"; modeNote.textContent = "Semantic search is not available yet. Showing keyword results."; }
+    if (mode !== "keyword" && !api.supports("semantic")) { mode = "keyword"; modeNote.textContent = "Semantic search is not available yet. Showing keyword results."; }
     run(p.get("q") || "", Math.max(1, parseInt(p.get("page"), 10) || 1), mode, push);
   }
 
   /* ---------- wiring ---------- */
   const sem = modeSel.querySelector('option[value="semantic"]');
   sem.disabled = !api.supports("semantic"); sem.textContent = sem.disabled ? "Semantic (soon)" : "Semantic";
+  modeSel.querySelector('option[value="hybrid"]').disabled = sem.disabled;
   form.addEventListener("submit", (e) => { e.preventDefault(); modeNote.textContent = ""; run(input.value, 1, modeSel.value, true); });
   pagerEl.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-p]");

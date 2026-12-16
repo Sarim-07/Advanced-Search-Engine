@@ -25,7 +25,7 @@ function performSearch(query) {
 
     // Semantic search is not available yet.
     const requestedMode = searchMode.value;
-    const mode = requestedMode === "semantic" ? "keyword" : requestedMode;
+    const mode = requestedMode;
 
     // Show a sample-data notice on the homepage.
     if (window.CRAFT_CONFIG && window.CRAFT_CONFIG.USE_MOCK) {

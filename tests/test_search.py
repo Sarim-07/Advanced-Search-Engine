@@ -1,15 +1,28 @@
 
+import os
+import tempfile
 import unittest
+
+from src.setup_data import SAMPLE, build
 
 from src.search import BarrelSearch
 
 
 class TestSearch(unittest.TestCase):
 
+    @classmethod
+    def setUpClass(cls):
+        cls.temp = tempfile.TemporaryDirectory()
+        build(SAMPLE, cls.temp.name)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.temp.cleanup()
+
     def setUp(self):
         self.search = BarrelSearch(
-            "data/full_barrel_balanced/lexicon.txt",
-            "data/full_barrel_balanced/barrels"
+            os.path.join(self.temp.name, "lexicon.txt"),
+            os.path.join(self.temp.name, "barrels")
         )
 
     def test_search_existing_word(self):

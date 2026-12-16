@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: advanced-search-engine
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health

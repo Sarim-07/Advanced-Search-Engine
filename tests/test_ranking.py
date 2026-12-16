@@ -19,7 +19,7 @@ class TestRanking(unittest.TestCase):
 
         self.lexicon_path = os.path.join(self.base, "lexicon.txt")
         self.forward_path = os.path.join(self.base, "forward_index.txt")
-        self.metadata_path = os.path.join(self.base, "questions.jsonl")
+        self.metadata_path = os.path.join(self.base, "doc_info.json")
 
         with open(self.lexicon_path, "w", encoding="utf-8") as f:
             f.write("#docs\t3\n")
@@ -94,8 +94,7 @@ class TestRanking(unittest.TestCase):
         ]
 
         with open(self.metadata_path, "w", encoding="utf-8") as f:
-            for question in questions:
-                f.write(json.dumps(question) + "\n")
+            json.dump({str(q["doc_id"]): q for q in questions}, f)
 
         self.ranker = RankingSearch(
             self.lexicon_path,
@@ -108,9 +107,9 @@ class TestRanking(unittest.TestCase):
         self.temp.cleanup()
 
     def test_document_lengths(self):
-        self.assertEqual(self.ranker.doc_lengths[0], 2)
-        self.assertEqual(self.ranker.doc_lengths[1], 3)
-        self.assertEqual(self.ranker.doc_lengths[2], 1)
+        self.assertEqual(sum(self.ranker.field_lengths[0]), 2)
+        self.assertEqual(sum(self.ranker.field_lengths[1]), 3)
+        self.assertEqual(sum(self.ranker.field_lengths[2]), 1)
 
     def test_search_returns_results(self):
         results = self.ranker.search("water pipe")

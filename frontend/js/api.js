@@ -82,12 +82,12 @@
   async function search({ q, page = 1, pageSize = C.PAGE_SIZE, mode = "keyword", signal } = {}) {
     q = (q || "").trim();
     if (!q) throw new ApiError("empty", "Type something to search.");
-    if (mode === "semantic" && !supports("semantic")) throw new ApiError("unsupported", "Semantic search is not available yet.");
+    if (mode !== "keyword" && !supports("semantic")) throw new ApiError("unsupported", "Semantic search is not available yet.");
     let data;
     if (C.USE_MOCK) { const m = mock(); await pause(350); data = m.search(q, page, pageSize); }
     else {
       const params = { q, page, page_size: pageSize };
-      if (mode === "semantic") params.mode = "semantic";
+      if (mode !== "keyword") params.mode = mode;
       data = await request(C.ENDPOINTS.search, params, signal);
     }
     return normalizeSearch(data, page, pageSize, C.USE_MOCK);

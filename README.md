@@ -167,3 +167,16 @@ The frontend API layer is designed to support the backend search engine while ke
 The frontend uses a centralized API service to handle search requests, suggestions and document retrieval.
 
 The final API endpoints and response formats will be documented once the backend server interface is confirmed and integrated.
+
+## Web app and deployment
+
+```bash
+pip install -r requirements.txt
+python -m src.setup_data
+uvicorn src.api:app_factory --factory
+```
+
+Open http://localhost:8000. On Render: New > Blueprint > pick this repo.
+
+The Docker build downloads the DIY data dump and GloVe, then indexes 10,000 questions with keyword, semantic and hybrid search (`DOC_LIMIT` changes the number).
+Adding content is off unless `ENABLE_ADD=1` (it has no login).
