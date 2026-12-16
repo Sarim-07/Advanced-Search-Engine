@@ -1,4 +1,3 @@
-
 """Rank search results using BM25F, word positions, and question metadata."""
 import heapq    #will be used for enabling O(N log K) top-k selection instead of sorting all matches
 import json
@@ -25,16 +24,16 @@ class RankingSearch:
         answer_weight=0.5,
         position_weight=0.15,
         metadata_weight=0.15,
+        delta_dir=None
         #removed coverage_weight,as default query is based on AND matching
     ):
-        self.searcher = BarrelSearch(lexicon_path, barrel_dir)
+        self.searcher = BarrelSearch(lexicon_path, barrel_dir, delta_dir)
         self.lexicon = self.searcher.lexicon
-        self.num_docs = self.lexicon.num_docs #will be used for calculating IDF in BM25F
 
         self.k1 = k1
         #removed b, as we are using field specific b values for BM25F
 
-        self.field_weights = {``
+        self.field_weights = {
             "title": title_weight,
             "tags": tag_weight,
             "body": body_weight,
@@ -55,6 +54,7 @@ class RankingSearch:
 
         # Load document lengths and field lengths used for BM25F calculations
         self.field_lengths = self.load_field_lengths(forward_index_path)    # Load field lengths for each document
+        self.length_sums = self.sum_field_lengths()
         self.avg_field_lengths = self.average_field_lengths()   # Calculate average field lengths
 
         self.metadata = self.load_metadata(doc_info_path)
@@ -63,6 +63,37 @@ class RankingSearch:
         self.metadata_max = {field: max((math.log1p(max(0, info[field]))for info in self.metadata.values()),default=0.0)
             for field in ("score", "views", "answer_count")
         }
+
+        # Documents added after the build count like any other document.
+        if self.searcher.delta is not None:
+            for entry in self.searcher.delta.entries:
+                self.add_document(entry)
+
+    @property
+    def num_docs(self):
+        """Read live, so documents added later change the IDF too."""
+
+        return self.lexicon.num_docs
+
+    def add_document(self, entry):
+        """Register a new document: field lengths, averages, metadata.
+
+        Called before the document's postings become visible, so a search
+        never finds a document that has no metadata yet.
+        """
+
+        doc_id, lengths = entry["doc_id"], entry["lengths"]
+
+        sums = [total + length for total, length in zip(self.length_sums, lengths)]
+        self.field_lengths[doc_id] = lengths
+        self.length_sums = sums
+        self.avg_field_lengths = [total / len(self.field_lengths) for total in sums]
+
+        self.metadata[doc_id] = entry["info"]
+
+        for field in self.metadata_max:
+            value = math.log1p(max(0, entry["info"][field]))
+            self.metadata_max[field] = max(self.metadata_max[field], value)
 
     #helper function to calculate average field lengths
     def load_field_lengths(self, path):
@@ -99,6 +130,16 @@ class RankingSearch:
 
         return field_lengths
 
+    def sum_field_lengths(self):
+        """Total length of each field over the whole collection."""
+
+        return [
+            #loop through each field index and calculate the total length for that field across all documents,do that for all fields
+            #linear complexity O(N) 
+            sum(lengths[i] for lengths in self.field_lengths.values())
+            for i in range(len(FIELDS))
+        ]
+
     #avg field lengths for each field across all documents, used for BM25F calculations
     def average_field_lengths(self):
         """Average length of each field over the whole collection."""
@@ -110,13 +151,7 @@ class RankingSearch:
             return [0.0] * len(FIELDS)
 
         #returns a list of average lengths for each field
-        return [
-            #loop through each field index and calculate the average length for that field across all documents,do that for all fields
-            #then divide by no of docs
-            #linear complexity O(N) 
-            sum(lengths[i] for lengths in self.field_lengths.values()) / count
-            for i in range(len(FIELDS))
-        ]
+        return [total / count for total in self.length_sums]
 
     #shrinked the loading logic as the doc_info file is already made .json file in parser,so we can just load it directly into a dictionary
     def load_metadata(self, path):
@@ -141,7 +176,7 @@ class RankingSearch:
         #takes precomputed idf (moved idf calculation outside)
     
         #stores the tuple
-        lengths = self.field_lengths.get(doc_id, {0,0,0,0})
+        lengths = self.field_lengths.get(doc_id, (0, 0, 0, 0))
         combined_tf = 0.0
         #loop through each field and its corresponding term frequency from the field_tfs tuple
         for i, field in enumerate(FIELDS):
