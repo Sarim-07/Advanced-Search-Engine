@@ -1,3 +1,5 @@
+"""Suggest queries from the lexicon, question titles and past searches."""
+
 import heapq
 import os
 from bisect import bisect_left
@@ -7,11 +9,14 @@ from .tokenizer import tokenize
 
 class Autocomplete:
     def __init__(self, lexicon, titles=(), log_path="query_log.txt",
-                 min_df=2):
+                 min_df=2, keep=()):
+        self.lexicon = lexicon
+
         # very rare words are often noise
+        # Words of added documents (keep) are always suggested.
         self.df = {
             word: df for word, df in zip(lexicon.words, lexicon.df)
-            if df >= min_df
+            if df >= min_df or word in keep
         }
         #sorts in alphabetical order, so we can binary search for prefixes
         self.words = sorted(self.df)
@@ -66,6 +71,28 @@ class Autocomplete:
             with open(self.log_path, "a", encoding="utf-8") as f:
                 f.write(query + "\n")
 
+    def add_document(self, title, words):
+        """Learn the words and the title of a document that was just added."""
+
+        fresh = {}
+
+        for word in set(words):
+            word_id = self.lexicon.get(word)
+
+            if word_id is not None:
+                fresh[word] = self.lexicon.df[word_id]
+
+        self.df.update(fresh)
+        self.words = sorted(self.df)        # new list, swapped in one step
+
+        for word in fresh:
+            for length in range(1, min(2, len(word)) + 1):
+                prefix = word[:length]
+                pool = set(self.cache.get(prefix, [])) | {word}
+                self.cache[prefix] = heapq.nlargest(5, pool, key=self.df.get)
+
+        self._learn(title)
+
     def complete_word(self, prefix, limit=5):
         #Finds the most frequent single words in the lexicon starting with prefix
 
@@ -95,7 +122,8 @@ class Autocomplete:
 
         #Words that usually follow the previous word.
         previous = head.split()[-1] if head else None
-        followers = self.next_words.get(previous, Counter())
+        # A copy, because add_document may add words while we read.
+        followers = dict(self.next_words.get(previous, {}))
         matching = [w for w in followers
                     if w.startswith(prefix) and w != prefix]
         endings = heapq.nlargest(limit, matching, key=followers.get)
