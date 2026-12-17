@@ -1,0 +1,24 @@
+/* Autocomplete, "Read here" and the add-content page. */
+.search-container { position: relative; }
+.suggest-list {
+    position: absolute; top: 100%; left: 0; right: 0; z-index: 20; margin-top: 4px;
+    list-style: none; text-align: left; background: var(--panel); border: 1px solid var(--gold);
+}
+.suggest-list li { padding: 11px 18px; color: var(--text); font-size: 13px; cursor: pointer; }
+.suggest-list li:hover, .suggest-list li[aria-selected="true"] { background: var(--gold); color: #1b1915; }
+
+.read-button {
+    margin-bottom: 15px; padding: 7px 14px; border: 1px solid #80603c; background: none;
+    color: var(--gold); font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.doc-view { margin-bottom: 16px; color: #d4c6b2; font-size: 13px; line-height: 1.75; overflow-wrap: anywhere; }
+.doc-view h4 { margin: 14px 0 6px; color: var(--gold-light); }
+
+.add-form { margin-bottom: 34px; padding: 26px; background: var(--panel); border: 1px solid var(--border); }
+.add-form h2 { margin-bottom: 14px; font-size: 18px; }
+.add-form label { display: block; margin: 14px 0 6px; color: var(--muted); font-size: 12px; }
+.add-form input, .add-form textarea {
+    width: 100%; padding: 11px; background: var(--bg); border: 1px solid var(--border);
+    color: var(--text); font: inherit; font-size: 13px;
+}
+.add-form .search-button { margin-top: 18px; min-height: 43px; }

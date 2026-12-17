@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add content — CRAFTSCOPE</title>
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="css/search.css">
+    <link rel="stylesheet" href="css/extras.css">
+
+    <script src="js/config.js" defer></script>
+    <script src="js/api.js" defer></script>
+    <script src="js/add.js" defer></script>
+</head>
+<body>
+
+<div class="site-shell">
+
+    <header class="navbar">
+        <a href="index.html" class="brand">
+            <span class="brand-symbol">C</span>
+            <span>CRAFT<span class="brand-gold">SCOPE</span></span>
+        </a>
+
+        <nav>
+            <a href="index.html">Discover</a>
+            <a href="index.html#features">Explore</a>
+            <a href="index.html#about">About</a>
+            <a href="add.html" class="nav-active">Add content</a>
+        </nav>
+
+        <div class="nav-right">
+            <span class="status-dot"></span>
+            <span>THE WORKSHOP IS OPEN</span>
+        </div>
+    </header>
+
+    <section class="results-head">
+        <div class="hero-label"><span></span>THE WORKBENCH</div>
+        <h1 class="results-title">Add <span>content</span></h1>
+    </section>
+
+    <main class="results-wrap">
+        <p class="results-status" id="addStatus" role="status" aria-live="polite"></p>
+
+        <form class="add-form" id="manualForm">
+            <h2>Write a post</h2>
+            <label for="title">Title</label>
+            <input id="title" required>
+            <label for="body">Body</label>
+            <textarea id="body" rows="6" required></textarea>
+            <label for="tags">Tags (separated by commas, optional)</label>
+            <input id="tags">
+            <button type="submit" class="search-button">ADD POST</button>
+        </form>
+
+        <form class="add-form" id="fileForm">
+            <h2>Upload a file</h2>
+            <label for="file">A .json file (title and body per post), or a .txt file (first line is the title). Up to 1 MB.</label>
+            <input type="file" id="file" accept=".json,.jsonl,.txt" required>
+            <button type="submit" class="search-button">UPLOAD</button>
+        </form>
+    </main>
+
+    <footer>
+        <p>Added posts last until the server restarts.</p>
+        <span>CS-250 · ADVANCED SEARCH ENGINE · 2026</span>
+    </footer>
+
+</div>
+
+</body>
+</html>

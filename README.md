@@ -179,4 +179,15 @@ uvicorn src.api:app_factory --factory
 Open http://localhost:8000. On Render: New > Blueprint > pick this repo.
 
 The Docker build downloads the DIY data dump and GloVe, then indexes 10,000 questions with keyword, semantic and hybrid search (`DOC_LIMIT` changes the number).
-Adding content is off unless `ENABLE_ADD=1` (it has no login).
+The Docker image sets `ENABLE_ADD=1`, so anyone with the link can add content (there is no login). Set it to `0` to turn that off. Added posts are lost when the server restarts.
+
+## Full dataset on a laptop and speed check
+
+Run from the project folder. It downloads the data dump and GloVe (large, needs several GB free).
+
+```bash
+pip install -r requirements.txt
+DOC_LIMIT=1000000 python -m src.fetch_data     # PowerShell: $env:DOC_LIMIT=1000000; python -m src.fetch_data
+python -m src.benchmark
+uvicorn src.api:app_factory --factory
+```
