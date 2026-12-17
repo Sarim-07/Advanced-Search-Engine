@@ -17,7 +17,11 @@ from . import build_semantic_index, setup_data
 from .lexicon import Lexicon
 
 POSTS_URL = "https://archive.org/download/stackexchange/diy.stackexchange.com.7z"
-GLOVE_URL = "https://nlp.stanford.edu/data/glove.6B.zip"
+# Stanford NLP's own copy on Hugging Face first; their web server is the backup.
+GLOVE_URLS = (
+    "https://huggingface.co/stanfordnlp/glove/resolve/main/glove.6B.zip",
+    "https://nlp.stanford.edu/data/glove.6B.zip",
+)
 GLOVE_FILE = "glove.6B.100d.txt"
 COMMON_WORDS = 50000     # kept so query synonyms outside the dataset still work
 
@@ -62,6 +66,30 @@ def trim_glove(lines, wanted, out_path):
                 out.write(line)
 
 
+def build_semantic(temp, path):
+    """Build the semantic index. If GloVe cannot be downloaded, deploy keyword only."""
+
+    archive = os.path.join(temp, "glove.zip")
+
+    for url in GLOVE_URLS:
+        try:
+            download(url, archive)
+            break
+        except OSError as error:        # network errors are OSErrors
+            print(f"WARNING: could not download {url}: {error}", flush=True)
+    else:
+        print("WARNING: no GloVe file, so SEMANTIC SEARCH IS OFF.", flush=True)
+        return
+
+    trimmed = os.path.join(temp, "glove.txt")
+    with zipfile.ZipFile(archive) as z, z.open(GLOVE_FILE) as raw:
+        trim_glove(io.TextIOWrapper(raw, encoding="utf-8"),
+                   set(Lexicon.load(path("lexicon.txt")).words), trimmed)
+
+    build_semantic_index.build(trimmed, path("lexicon.txt"),
+                               path("forward_index.txt"), path("semantic"))
+
+
 def main():
     limit = int(os.environ.get("DOC_LIMIT", "10000"))
     index = setup_data.INDEX
@@ -72,15 +100,7 @@ def main():
     with tempfile.TemporaryDirectory() as temp:
         setup_data.build(make_questions(temp, limit), index)
 
-        archive = os.path.join(temp, "glove.zip")
-        download(GLOVE_URL, archive)
-        trimmed = os.path.join(temp, "glove.txt")
-        with zipfile.ZipFile(archive) as z, z.open(GLOVE_FILE) as raw:
-            trim_glove(io.TextIOWrapper(raw, encoding="utf-8"),
-                       set(Lexicon.load(path("lexicon.txt")).words), trimmed)
-
-        build_semantic_index.build(trimmed, path("lexicon.txt"),
-                                   path("forward_index.txt"), path("semantic"))
+        build_semantic(temp, path)
 
 
 if __name__ == "__main__":

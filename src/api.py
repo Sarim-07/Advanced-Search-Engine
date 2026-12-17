@@ -22,7 +22,8 @@ def create_app(engine, allow_add=True):
 
     @app.get("/api/health")
     def health():
-        return {"status": "ok", "documents": engine.keyword.num_docs}
+        return {"status": "ok", "documents": engine.keyword.num_docs,
+                "semantic": engine.semantic is not None}
 
     @app.get("/api/search")
     def search(q: str = Query(..., max_length=300), mode: str = "keyword",
