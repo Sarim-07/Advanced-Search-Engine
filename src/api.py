@@ -4,6 +4,7 @@ import os
 import time
 
 from fastapi import Body, FastAPI, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -66,12 +67,12 @@ def create_app(engine, allow_add=True):
     @app.post("/add/json")
     async def add_json(request: Request):
         text = await read_text(request)
-        return add(lambda: add_content.parse_json(text))
+        return await run_in_threadpool(add, lambda: add_content.parse_json(text))
 
     @app.post("/add/text")
     async def add_text(request: Request):
         text = await read_text(request)
-        return add(lambda: add_content.parse_text(text))
+        return await run_in_threadpool(add, lambda: add_content.parse_text(text))
 
     @app.post("/add/manual")
     def add_manual(data: dict = Body(...)):

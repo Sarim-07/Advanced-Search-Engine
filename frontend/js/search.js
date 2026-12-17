@@ -33,9 +33,27 @@
       (r.isMock ? '<span class="sample-stamp">SAMPLE DATA</span>' : "") +
       '<h3 class="result-title">' + hl(r.title, ts) + "</h3>" +
       (snippet ? '<p class="result-snippet">' + hl(snippet, ts) + "</p>" : '<p class="result-snippet none">No preview available for this result.</p>') +
+      (!r.isMock && api.supports("documentDetails") ? '<button type="button" class="read-button" data-doc="' + esc(r.id) + '" aria-expanded="false">Read here</button><div class="doc-view" hidden></div>' : "") +
       (r.tags.length ? '<div class="result-tags">' + r.tags.map((t) => '<span class="result-tag">' + esc(t) + "</span>").join("") + "</div>" : "") +
       '<div class="result-meta">' + meta + "</div></li>";
   }
+
+  /* ---------- full document ---------- */
+  async function toggleDoc(button) {
+    const view = button.nextElementSibling;
+    const open = view.hidden;
+    view.hidden = !open;
+    button.setAttribute("aria-expanded", String(open));
+    button.textContent = open ? "Hide" : "Read here";
+    if (!open || view.dataset.loaded) return;
+    view.textContent = "Loading…";
+    try {
+      const d = await api.getDocument(button.dataset.doc);
+      view.innerHTML = "<p>" + esc(d.body) + "</p>" + d.answers.map((a) => "<h4>Answer (score " + a.score + ")</h4><p>" + esc(a.text) + "</p>").join("");
+      view.dataset.loaded = "1";
+    } catch (e) { view.textContent = e.message; }
+  }
+  listEl.addEventListener("click", (e) => { const b = e.target.closest("[data-doc]"); if (b) toggleDoc(b); });
 
   /* ---------- states ---------- */
   const examples = '<div class="state-actions">' + ["faucet", "water heater", "stucco"].map((q) => '<button type="button" class="suggestion" data-query="' + q + '">' + q + "</button>").join("") + "</div>";
@@ -90,7 +108,7 @@
       return panel("", "Nothing on the bench", "No results for “" + cur.q + "”. Try fewer words, or a simpler term such as “faucet” instead of “faucet washer”.", examples);
     }
     const ts = words(cur.q), first = (data.page - 1) * data.pageSize;
-    statusEl.textContent = data.total.toLocaleString() + (data.total === 1 ? " result" : " results") + " for “" + cur.q + "”" + (data.tookMs != null && !data.isMock ? " in " + data.tookMs + " ms" : "");
+    statusEl.textContent = data.total.toLocaleString() + (data.total === 1 ? " result" : " results") + " for “" + cur.q + "”" + (data.tookMs != null && !data.isMock ? " in " + data.tookMs + " ms" : "") + (data.results[0] && data.results[0].partial ? ". No post has every word, so these match some of them" : "");
     listEl.innerHTML = data.results.map((r, i) => card(r, ts, first + i + 1)).join("");
     renderPager(data.total, data.page, data.pageSize);
   }

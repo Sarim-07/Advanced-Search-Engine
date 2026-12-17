@@ -19,7 +19,7 @@
       score: num(r.question_score != null ? r.question_score : r.score),
       views: num(r.views), answerCount: num(r.answer_count), date: r.date || "",
       relevance: r.final_score == null ? null : num(r.final_score),
-      isMock: !!isMock, raw: r
+      partial: r.match_type === "partial", isMock: !!isMock, raw: r
     };
   }
 
@@ -111,5 +111,23 @@
     return normalizeDocument(data, C.USE_MOCK);
   }
 
-  window.CraftApi = { search, suggest, getDocument, supports, seUrl, isMock: () => !!C.USE_MOCK, ApiError };
+  /* kind: "json" | "text" (body is a string) or "manual" (body is {title, body, tags}). */
+  async function addContent(kind, body) {
+    let res, data;
+    try {
+      res = await fetch(C.API_BASE + "/add/" + kind, {
+        method: "POST",
+        headers: { "Content-Type": kind === "manual" ? "application/json" : "text/plain" },
+        body: kind === "manual" ? JSON.stringify(body) : body
+      });
+      data = await res.json();
+    } catch (e) { throw new ApiError("network", "Could not reach the backend."); }
+    if (!res.ok) {
+      const why = typeof data.detail === "string" ? data.detail : "Please check what you entered.";
+      throw new ApiError("http", why, res.status);
+    }
+    return data;
+  }
+
+  window.CraftApi = { addContent, search, suggest, getDocument, supports, seUrl, isMock: () => !!C.USE_MOCK, ApiError };
 })();

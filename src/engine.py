@@ -84,7 +84,7 @@ class SearchEngine:
         keyword, semantic_ids = [], []
 
         if mode != "semantic":
-            keyword = self.keyword.search(query, limit=None)
+            keyword = self.keyword.search(query, limit=None, allow_partial=True)
 
         if mode != "keyword":
             depth = pool
@@ -110,12 +110,14 @@ class SearchEngine:
             self.autocomplete.record(query)
 
         keyword_set, semantic_set = set(keyword_ids_ranked), set(semantic_ids)
+        match_types = {r["doc_id"]: r["match_type"] for r in keyword}
         results = []
 
         for doc_id in ranked[offset:offset + limit]:
             info = self.keyword.metadata.get(doc_id, {})
             results.append({
                 "doc_id": doc_id,
+                "match_type": match_types.get(doc_id),
                 "se_id": info.get("se_id"),
                 "title": info.get("title", ""),
                 "tags": info.get("tags", []),
